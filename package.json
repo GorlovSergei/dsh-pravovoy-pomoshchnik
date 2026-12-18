@@ -1,11 +1,11 @@
 {
-  "name": "dsh-pravovoy-pomoshchnik",
-  "version": "0.1.0",
+  "name": "dsh-kompressiya-chata",
+  "version": "0.2.0",
   "type": "module",
   "main": "index.js",
   "files": ["index.js", "cordis.patch.yml", "README.md"],
-  "description": "Плагин «Правовой помощник» для DeepSeek Harness с русскоязычными названиями инструментов и описаниями",
-  "keywords": ["dsh", "dsh-plugin", "deepseek", "русский"],
+  "description": "Плагин «Компрессия чата» для DeepSeek Harness — максимальное сжатие диалога без потери смысла и качества",
+  "keywords": ["dsh", "dsh-plugin", "deepseek", "компрессия", "чат"],
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

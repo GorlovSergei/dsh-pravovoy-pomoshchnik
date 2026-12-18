@@ -1,77 +1,40 @@
 /**
- * Плагин DeepSeek Harness на русском языке.
- * Названия плагина и инструментов — на русском.
- * Основан на архитектуре "Everything is a Plugin" DeepSeek Harness.
+ * Плагин DeepSeek Harness: максимальная компрессия чата.
+ * Названия на русском языке.
+ * Цель — сократить объём диалога без потери смысла и качества текста.
  */
 
-export const name = 'правовой-помощник'
+export const name = 'компрессия-чата'
 
 export const inject = ['tools']
 
 export function apply(ctx) {
-  console.log('[правовой-помощник] Плагин загружен. Доступны инструменты анализа текста.')
+  console.log('[компрессия-чата] Плагин загружен. Доступен инструмент максимальной компрессии.')
 
   if (!ctx.tools) {
-    console.warn('[правовой-помощник] Сервис tools недоступен')
+    console.warn('[компрессия-чата] Сервис tools недоступен')
     return
   }
 
-  // Локальный анализ объёма текста
   ctx.tools.register({
-    name: 'анализ_текста',
-    description: 'Анализирует предоставленный текст: считает количество символов, слов, предложений и оценивает примерную длину. Полезно для проверки объёма юридических документов и обращений.',
+    name: 'максимальная_компрессия',
+    description: 'Выполняет максимальную компрессию текста чата или диалога. Сохраняет весь смысл, ключевые факты, решения, договорённости и важные детали. Убирает только повторы, воду и избыточные формулировки. Возвращает сжатый текст высокого качества на русском языке. Требует DEEPSEEK_API_KEY.',
     parameters: {
       type: 'object',
       properties: {
         text: {
           type: 'string',
-          description: 'Текст для анализа (можно передать фрагмент документа, обращения или ответа)'
-        }
-      },
-      required: ['text']
-    },
-    handler: async ({ text }) => {
-      if (!text || typeof text !== 'string') {
-        return 'Ошибка: необходимо передать текст в параметре text'
-      }
-
-      const characters = text.length
-      const words = text.trim().split(/\s+/).filter(Boolean).length
-      const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0).length
-      const paragraphs = text.split(/\n\s*\n/).filter(p => p.trim().length > 0).length
-
-      const result = {
-        символов: characters,
-        слов: words,
-        предложений: sentences,
-        абзацев: paragraphs,
-        средняя_длина_предложения: sentences > 0 ? Math.round(words / sentences) : 0,
-        рекомендация: characters > 5000 ? 'Текст достаточно объёмный. Рекомендуется структурировать по разделам.' : 'Объём текста приемлемый.'
-      }
-
-      return JSON.stringify(result, null, 2)
-    }
-  })
-
-  // Анализ через API DeepSeek
-  ctx.tools.register({
-    name: 'анализ_через_api',
-    description: 'Отправляет текст в DeepSeek API (модель deepseek-flash) и возвращает краткий анализ на русском языке. Требует переменную окружения DEEPSEEK_API_KEY.',
-    parameters: {
-      type: 'object',
-      properties: {
-        text: {
-          type: 'string',
-          description: 'Текст для анализа через API DeepSeek'
+          description: 'Исходный текст чата или диалога для компрессии'
         },
-        prompt: {
+        уровень: {
           type: 'string',
-          description: 'Дополнительная инструкция для модели (необязательно)'
+          description: 'Желаемый уровень сжатия: максимальный, средний или мягкий (по умолчанию максимальный)',
+          enum: ['максимальный', 'средний', 'мягкий']
         }
       },
       required: ['text']
     },
-    handler: async ({ text, prompt }) => {
+    handler: async ({ text, уровень }) => {
       const apiKey = process.env.DEEPSEEK_API_KEY
       if (!apiKey) {
         return 'Ошибка: не задана переменная окружения DEEPSEEK_API_KEY'
@@ -80,8 +43,25 @@ export function apply(ctx) {
         return 'Ошибка: необходимо передать текст'
       }
 
-      const systemPrompt = 'Ты — помощник по анализу юридических текстов. Отвечай кратко, по существу, на русском языке. Выдели ключевые положения, возможные риски формулировок и рекомендации по улучшению.'
-      const userContent = prompt ? `${prompt}\n\nТекст:\n${text}` : text
+      const level = уровень || 'максимальный'
+      const levelInstruction = {
+        'максимальный': 'Сожми максимально. Оставь только суть, факты, решения и критически важные детали. Удали все повторы, вводные слова, избыточные пояснения и воду.',
+        'средний': 'Сожми заметно, но сохрани больше контекста и нюансов. Удали повторы и очевидную воду.',
+        'мягкий': 'Сожми умеренно. Сохрани структуру, ключевые реплики и все существенные детали. Убери только явные повторы и пустые фразы.'
+      }[level] || 'Сожми максимально.'
+
+      const systemPrompt = `Ты — специалист по компрессии диалогов. Твоя задача — максимально сократить объём текста чата, сохранив весь смысл, факты, договорённости, решения и важные детали без потери качества.
+
+Правила:
+- Не выдумывай и не добавляй информацию, которой не было в исходном тексте.
+- Не меняй смысл высказываний.
+- Сохраняй имена, даты, цифры, решения и ключевые аргументы.
+- Удаляй только повторы, воду, избыточные вводные и пустые фразы.
+- Результат должен быть связным, читаемым и пригодным для дальнейшего использования.
+- Пиши на русском языке.
+- ${levelInstruction}
+
+Верни только сжатый текст без дополнительных комментариев.`
 
       try {
         const response = await fetch('https://api.deepseek.com/chat/completions', {
@@ -94,10 +74,10 @@ export function apply(ctx) {
             model: 'deepseek-flash',
             messages: [
               { role: 'system', content: systemPrompt },
-              { role: 'user', content: userContent }
+              { role: 'user', content: `Исходный текст для компрессии:\n\n${text}` }
             ],
-            temperature: 0.3,
-            max_tokens: 1024
+            temperature: 0.1,
+            max_tokens: 4096
           })
         })
 
@@ -108,7 +88,7 @@ export function apply(ctx) {
 
         const data = await response.json()
         const content = data.choices?.[0]?.message?.content || 'Пустой ответ модели'
-        return content
+        return content.trim()
       } catch (e) {
         return `Ошибка запроса: ${e.message}`
       }
