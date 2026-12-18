@@ -1,0 +1,17 @@
+{
+  "name": "dsh-pravovoy-pomoshchnik",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "index.js",
+  "files": ["index.js", "cordis.patch.yml", "README.md"],
+  "description": "Плагин «Правовой помощник» для DeepSeek Harness с русскоязычными названиями инструментов и описаниями",
+  "keywords": ["dsh", "dsh-plugin", "deepseek", "русский"],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}
